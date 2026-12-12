@@ -11,7 +11,7 @@ Owner: Jordan, PDHPE Head of Department at CCAS (uses they/them).
 ## Where the truth lives
 
 1. **`PROJECT-STATE.md`** (the latest dated version): decisions, open questions, next steps. It wins over anything else.
-2. **`baseline/`**: screenshots of the approved look (XC Opt 15, 296 shots).
+2. **`baseline/`**: screenshots of the approved look (XC Opt 15.3, 296 shots).
 
 ## Rules for every reply, file and screen
 
@@ -46,8 +46,8 @@ touch targets of 48 px or more; light and dark themes. Any visual change needs J
   again; test them with `tests/sql_test.py` (add `XC_WITH_ATHS=1` to load the athletics setup first) before Jordan runs them.
 - **Test mode:** `?mode=local`, or empty `js/config.js`: this device only, made-up data (`&fresh=1` starts again,
   `&empty=1` a blank carnival, `&locked=1` locked results).
-- **Jobs and PINs:** Recorder 1111, Results 2222, Carnival Organiser 9999 (test PINs, changed in Setup). Checked on the
-  server. Only the public publishable key goes in the page.
+- **Jobs and PINs:** Recorder 111111, Results 222222, Carnival Organiser 999999 (6-digit test PINs since
+  XC Opt 15.4, changed in Setup). Checked on the server. Only the public publishable key goes in the page.
 - **Hosting:** GitHub Pages, `main` at the site root and `staging` at `/staging/`
   (`.github/workflows/pages.yml`), served at onlinecarnivals.au/crosscountry/. Push only when Jordan says so.
 - Tools: `/Users/jordan.dennis/SWIM 2027- App/.venv` (Python 3.9, Playwright, Pillow, pgserver, psycopg). Serve with

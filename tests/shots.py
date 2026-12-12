@@ -1,8 +1,9 @@
 """Check 1 for XC Opt builds: a screenshot of every screen and state, at every device size and theme, in test mode
 (?mode=local: this device only, made-up data). Saves <screen>-<device>-<theme>.png. Fails on any page error or sideways scroll.
 Usage: .venv/bin/python tests/shots.py <site url ending in /> <output folder> [device-theme ...]
-XC Opt 15: the app opens on the PIN screen; job screens are reached with the test PINs (Recorder 1111, Results 2222,
-Organiser 9999). The screens from XC Opt 14 keep their names (seen as the Carnival Organiser)."""
+XC Opt 15: the app opens on the PIN screen; job screens are reached with the test PINs (XC Opt 15.4: 6 digits;
+Recorder 111111, Results 222222, Organiser 999999). The screens from XC Opt 14 keep their names (seen as the Carnival
+Organiser)."""
 import asyncio, sys, os
 from playwright.async_api import async_playwright
 BASE=sys.argv[1].split("?")[0]
@@ -41,10 +42,10 @@ async def run(b,dev,theme):
     async def tab(p,v): await p.click(f'nav.tabs [data-view={v}]'); await p.wait_for_timeout(150)
     # front screens
     p=await page("&fresh=1"); await shot(p,"home-pin")
-    await pin(p,"1234"); await shot(p,"home-wrongpin")
+    await pin(p,"123456"); await shot(p,"home-wrongpin")
     # the job lanes slide in and the names scramble on a Mac; wait for them to settle, pointer off the lanes
-    await pin(p,"9999"); await p.mouse.move(1,1); await p.wait_for_timeout(1800); await shot(p,"home-orgtiles")
-    await job(p,"organiser")
+    await pin(p,"999999"); await p.mouse.move(1,1); await p.wait_for_timeout(1800); await shot(p,"home-orgtiles")
+    await job(p,"organiser"); await shot(p,"org-opens-setup"); await tab(p,"record")
     await p.click('#jobPill button'); await p.wait_for_timeout(100)
     await p.screenshot(path=os.path.join(OUT,f"jobmenu-{dev}-{theme}.png"),animations="disabled"); await p.click('#jobPill button')
     # Record (Carnival Organiser)
@@ -73,19 +74,19 @@ async def run(b,dev,theme):
     await p.click('#lockBtn'); await shot(p,"setup-lockarm")
     await p.close()
     # locked results, on a fresh page (as in the baseline)
-    p=await page("&fresh=1&locked=1"); await pin(p,"9999"); await p.mouse.move(1,1); await p.wait_for_timeout(1200); await job(p,"organiser")
+    p=await page("&fresh=1&locked=1"); await pin(p,"999999"); await p.mouse.move(1,1); await p.wait_for_timeout(1200); await job(p,"organiser"); await tab(p,"record")
     await shot(p,"locked-record"); await tab(p,"setup"); await shot(p,"locked-setup")
     await p.close()
     # Recorder and Results jobs (their own PINs go straight to the job)
-    p=await page("&fresh=1"); await pin(p,"1111"); await shot(p,"recorder-record"); await tab(p,"houses"); await shot(p,"recorder-houses"); await p.close()
-    p=await page("&fresh=1"); await pin(p,"2222"); await shot(p,"view-results"); await tab(p,"houses"); await shot(p,"view-houses")
+    p=await page("&fresh=1"); await pin(p,"111111"); await shot(p,"recorder-record"); await p.close()
+    p=await page("&fresh=1"); await pin(p,"222222"); await shot(p,"view-results"); await tab(p,"houses"); await shot(p,"view-houses")
     await tab(p,"results"); await p.click('[data-ressex=news]'); await p.wait_for_timeout(150); await shot(p,"view-newsletter"); await p.close()
     # an empty carnival
-    p=await page("&fresh=1&empty=1"); await pin(p,"9999"); await p.mouse.move(1,1); await p.wait_for_timeout(1200); await job(p,"organiser")
+    p=await page("&fresh=1&empty=1"); await pin(p,"999999"); await p.mouse.move(1,1); await p.wait_for_timeout(1200); await job(p,"organiser"); await tab(p,"record")
     await shot(p,"empty-record"); await tab(p,"houses"); await shot(p,"empty-houses"); await tab(p,"results"); await p.click('[data-ressex=all]'); await shot(p,"empty-results"); await p.close()
     # parents page: off, then on with names, each tab
     p=await page("","parents/index.html"); await p.wait_for_timeout(300); await shot(p,"parents-off"); await p.close()
-    p=await page("&fresh=1"); await pin(p,"9999"); await p.mouse.move(1,1); await p.wait_for_timeout(1200); await job(p,"organiser"); await tab(p,"setup")
+    p=await page("&fresh=1"); await pin(p,"999999"); await p.mouse.move(1,1); await p.wait_for_timeout(1200); await job(p,"organiser"); await tab(p,"setup")
     await p.check('#pOn'); await p.select_option('#pNames','short'); await p.click('#pSave'); await p.wait_for_timeout(200); await p.close()
     p=await page("","parents/index.html"); await p.wait_for_timeout(1200); await shot(p,"parents-house")
     await p.click('[data-tab=age]'); await shot(p,"parents-age")
