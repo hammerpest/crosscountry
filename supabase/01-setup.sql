@@ -34,13 +34,23 @@ alter table xc_private.sessions enable row level security;
 alter table xc_private.pin_tries enable row level security;
 revoke all on all tables in schema xc_private from public, anon, authenticated;
 
--- Test PINs: Recorder 1111, Results 2222, Carnival Organiser 9999. Stored as the same hash the page makes.
--- Change them in the app (Setup, Job PINs) before the carnival. Running this file again keeps any PIN already changed.
+-- Test PINs (XC Opt 15.4: 6 digits): Recorder 111111, Results 222222, Carnival Organiser 999999. Stored as the same
+-- hash the page makes. Change them in the app (Setup, Job PINs) before the carnival. Running this file again keeps any
+-- PIN already changed.
 insert into xc_private.pins (role, hash, test_hash) values
-  ('recorder', '8cfe2f27', '8cfe2f27'),
-  ('results',  'a097e893', 'a097e893'),
-  ('org',      'd218e917', 'd218e917')
+  ('recorder', '89ddb469', '89ddb469'),
+  ('results',  'c86cd553', 'c86cd553'),
+  ('org',      '9ab36ba9', '9ab36ba9')
 on conflict (role) do nothing;
+
+-- XC Opt 15.4: PINs went from 4 digits to 6. A job still set up with an old 4-digit test PIN (1111, 2222, 9999) moves
+-- to its new 6-digit test PIN. This also resets a PIN changed earlier, on purpose: a 4-digit PIN can no longer be
+-- typed. Set new 6-digit PINs in Setup, Job PINs, afterwards. Running this again changes nothing.
+update xc_private.pins p set hash = n.h, test_hash = n.h
+from (values ('recorder', '8cfe2f27', '89ddb469'),
+             ('results',  'a097e893', 'c86cd553'),
+             ('org',      'd218e917', '9ab36ba9')) as n(role, old, h)
+where p.role = n.role and p.test_hash = n.old;
 
 -- ---------- document tables ----------
 do $$
@@ -191,6 +201,12 @@ end $$;
 drop trigger if exists config_pins on public.xc_config;
 create trigger config_pins before insert or update on public.xc_config
   for each row execute function xc_private.config_pins();
+
+-- XC Opt 15.4: after the PIN move above, refresh the "set" marks in config/main, so Setup does not show a PIN as
+-- changed when it was reset. Only touches the row if the marks are out of date, so running this again changes nothing.
+update public.xc_config c set doc = jsonb_set(c.doc, '{pins}', m.marks)
+from (select coalesce(jsonb_object_agg(role, 'set'), '{}'::jsonb) as marks from xc_private.pins where hash <> test_hash) m
+where c.id = 'main' and c.doc->'pins' is distinct from m.marks;
 
 revoke all on function public.xc_claim_role(text), public.xc_my_role(), public.xc_release_role() from public, anon;
 grant execute on function public.xc_claim_role(text), public.xc_my_role(), public.xc_release_role() to authenticated;

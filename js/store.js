@@ -11,8 +11,8 @@ const DEV=(()=>{let d=null;try{d=sessionStorage.getItem("xc_dev")}catch(e){}if(!
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 /* the same hash on every device; the server keeps only these hashes */
 function pinHash(p){let h=2166136261;const s="ccas-xc:"+p;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(16)}
-/* One PIN per job. Test PINs only: the organiser changes them in Setup. The organiser PIN opens every job. */
-const PIN_ROLES=[["recorder","Recorder","1111"],["results","Results","2222"],["org","Carnival Organiser","9999"]];
+/* One PIN per job, 6 digits (XC Opt 15.4). Test PINs only: the organiser changes them in Setup. The organiser PIN opens every job. */
+const PIN_ROLES=[["recorder","Recorder","111111"],["results","Results","222222"],["org","Carnival Organiser","999999"]];
 const DEFAULT_PINS=Object.fromEntries(PIN_ROLES.map(([k,,p])=>[k,pinHash(p)]));
 const XC_TABLES=["config","roster","extras","finishes"];
 /* on the server every table and function starts with xc_, so cross country can share a Supabase project with another carnival app */

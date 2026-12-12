@@ -33,7 +33,9 @@ do $$ begin
   if not exists (select 1 from pg_publication where pubname = 'supabase_realtime') then create publication supabase_realtime; end if;
 end $$;
 """
-HASH = {"recorder": "8cfe2f27", "results": "a097e893", "org": "d218e917"}
+# XC Opt 15.4: 6-digit test PINs 111111, 222222, 999999 (OLD: the 4-digit test PINs 1111, 2222, 9999)
+HASH = {"recorder": "89ddb469", "results": "c86cd553", "org": "9ab36ba9"}
+OLD = {"recorder": "8cfe2f27", "results": "a097e893", "org": "d218e917"}
 fails = []
 def check(ok, name):
     print(("ok  " if ok else "FAIL"), name); ok or fails.append(name)
@@ -139,9 +141,30 @@ check(any(f["n"] == "Bea B." for f in d2["finishes"]) and "Barlow" not in raw2, 
 admin.execute("update xc_config set doc = doc || '{\"parents\": false}' where id = 'main'")
 check(pr() == {"off": True}, "parents: turned off again, nothing is given")
 
+# XC Opt 15.4: a PIN changed after the move is kept when the setup runs again
+admin.execute(setup)
+check(Dev().q("select xc_claim_role(%s)", (newrec,))[0][0] == "recorder", "6-digit move: a PIN changed since is kept")
+# XC Opt 15.4: a server still on the 4-digit test PINs (one changed earlier) moves to the 6-digit test PINs
+admin.execute("update xc_private.pins set hash = test_hash")
+for k, h in OLD.items(): admin.execute("update xc_private.pins set test_hash = %s, hash = %s where role = %s", (h, h if k != "recorder" else "c0ffee11", k))
+admin.execute("update xc_config set doc = jsonb_set(doc, '{pins}', '{\"recorder\":\"set\"}') where id = 'main'")
+admin.execute(setup)
+rows = dict((r, (h, t)) for r, h, t in admin.execute("select role, hash, test_hash from xc_private.pins").fetchall())
+check(all(rows[k] == (h, h) for k, h in HASH.items()), "6-digit move: old 4-digit test hashes become the new test hashes")
+check(Dev().q("select xc_claim_role('c0ffee11')")[0][0] is None, "6-digit move: a PIN changed earlier is reset (4 digits cannot be typed)")
+for role in HASH: check(Dev().pin(role) == role, "6-digit move: new test PIN gives " + role)
+check(Dev().q("select xc_claim_role(%s)", (OLD["org"],))[0][0] is None, "6-digit move: old 4-digit test PIN refused")
+check(admin.execute("select doc->'pins' from xc_config where id = 'main'").fetchone()[0] == {}, "6-digit move: settings no longer mark a PIN as changed")
+snap = lambda: (admin.execute("select role, hash, test_hash from xc_private.pins order by role").fetchall(),
+                admin.execute("select doc, updated_at from xc_config order by id").fetchall())
+before = snap(); admin.execute(setup)
+check(snap() == before, "6-digit move: a second run changes nothing")
+
 if os.environ.get("XC_WITH_ATHS") == "1":
     a1 = Dev()
-    check(a1.q("select claim_role('cfaf6170')")[0][0] == "org", "athletics: its organiser PIN still works beside cross country")
+    # read the athletics organiser PIN hash from its own table (athletics may change its test PINs in its own project)
+    aorg = admin.execute("select hash from private.pins where role = 'org'").fetchone()[0]
+    check(a1.q("select claim_role(%s)", (aorg,))[0][0] == "org", "athletics: its organiser PIN still works beside cross country")
     check(a1.q("select xc_my_role()")[0][0] is None, "athletics job gives no cross country job")
     check(a1.q("select count(*) from xc_roster")[0][0] == 0, "athletics job cannot read cross country students")
     x1 = Dev(); x1.pin("org")

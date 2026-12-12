@@ -184,7 +184,7 @@ function renderHome(){
   if(!S.role){S.tilesSeen=false;
     const keys=["1","2","3","4","5","6","7","8","9","Clear","0","Back"];
     el.innerHTML=`<div class="home"><h1>Cross Country <span class="y">Carnival</span></h1><p class="muted" style="margin:0">Enter your PIN.</p>
-      <div class="dots" aria-label="PIN digits typed">${[0,1,2,3].map(i=>`<i class="${S.pin.length>i?"on":""}"></i>`).join("")}</div>
+      <div class="dots" aria-label="PIN digits typed">${[0,1,2,3,4,5].map(i=>`<i class="${S.pin.length>i?"on":""}"></i>`).join("")}</div>
       <div class="keypad">${keys.map(l=>`<button type="button" data-act="key" data-k="${l}" aria-label="${/^[0-9]$/.test(l)?"Digit "+l:l}">${l}</button>`).join("")}</div>
       ${S.pinErr?`<div class="msg bad" role="alert">That PIN is not right. Try again.</div>`:""}
       <button type="button" class="btn primary big" style="width:288px" data-act="pinstart">Start</button>
@@ -201,11 +201,11 @@ function renderHome(){
 function pressKey(k){
   if(k==="Clear"){S.pin="";S.pinErr=false}
   else if(k==="Back")S.pin=S.pin.slice(0,-1);
-  else if(S.pin.length<4){S.pin+=k;S.pinErr=false}
+  else if(S.pin.length<6){S.pin+=k;S.pinErr=false}
   renderHome();
 }
 async function pinStart(){
-  if(S.pin.length<4||!S.db)return;
+  if(S.pin.length<6||!S.db)return;
   const h=pinHash(S.pin);S.pin="";renderHome();
   let r=null;
   try{r=await withTimeout(S.db.claimRole(h),8000)}catch(e){toast("No connection. Try again.");return}
@@ -878,8 +878,8 @@ Citizen	Jane	B	F	14/03/2013</code>
 
     <div class="panel stack">
       <h2>Job PINs</h2>
-      <p class="muted" style="margin:0">Four digits each. Every PIN must be different. Leave a box empty to keep that PIN.</p>
-      <div class="fields">${PIN_ROLES.map(([k,n])=>`<label>${esc(n)}<input id="pin-${k}" inputmode="numeric" maxlength="4" autocomplete="off" ${dis}></label>`).join("")}</div>
+      <p class="muted" style="margin:0">Six digits each. Every PIN must be different. Leave a box empty to keep that PIN.</p>
+      <div class="fields">${PIN_ROLES.map(([k,n])=>`<label>${esc(n)}<input id="pin-${k}" inputmode="numeric" maxlength="6" autocomplete="off" ${dis}></label>`).join("")}</div>
       <div><button type="button" class="btn" id="pinSave" ${dis}>Save PINs</button></div>
     </div>
 
@@ -910,7 +910,7 @@ Citizen	Jane	B	F	14/03/2013</code>
 }
 async function savePins(){
   const c2=clone(S.config);const cur=Object.assign({},DEFAULT_PINS,c2.pins||{});const next={};
-  for(const [k] of PIN_ROLES){const v=document.getElementById("pin-"+k).value.trim();if(!v)continue;if(!/^[0-9]{4}$/.test(v)){toast("Each PIN must be 4 digits.");return}next[k]=pinHash(v)}
+  for(const [k] of PIN_ROLES){const v=document.getElementById("pin-"+k).value.trim();if(!v)continue;if(!/^[0-9]{6}$/.test(v)){toast("Each PIN must be 6 digits.");return}next[k]=pinHash(v)}
   if(!Object.keys(next).length){toast("Type a new PIN first.");return}
   /* test mode knows every PIN; on Supabase only the new ones are known here and the server checks them against the rest */
   const check=S.db.mode==="local"?Object.assign({},cur,next):next;

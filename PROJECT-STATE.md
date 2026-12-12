@@ -1,6 +1,6 @@
 # CCAS Cross Country Carnival app: project state
 
-Version g, 13 November 2026 (replaces version f, same day: both SQL files run in the athletics project; live test passed).
+Version n, 13 December 2026 (replaces version m: XC Opt 15.4, 6-digit job PINs, committed here only, not pushed).
 
 ## 1. What this is
 
@@ -71,7 +71,7 @@ Jordan said "yes, same front screen and job PINs" and "go" (decisions 6 and 7). 
   `supabase/`, `.github/workflows/pages.yml` (main at the site root, staging at /staging/).
 - Front screens in the landing look: ticker, brand bar, big heading "Cross Country Carnival", PIN keypad, Choose your
   job lanes (1 Recorder, 2 Results, 3 Carnival Organiser in navy; slide in and name scramble on a Mac).
-- Job PINs replace Claude's sharing. Test PINs: Recorder 1111 (Record, Results, Houses), Results 2222 (Results and
+- Job PINs replace Claude's sharing. Test PINs (4 digits until XC Opt 15.4, now 111111, 222222, 999999): Recorder 1111 (Record, Results, Houses), Results 2222 (Results and
   Houses, look only), Carnival Organiser 9999 (everything, Setup too). A Recorder or Results PIN goes straight to its
   job; the organiser chooses. Job badge and job menu (change job, sign out) in the navy header. PINs changed in Setup
   (new panel, Job PINs).
@@ -101,19 +101,43 @@ Checks:
   checked again.
 - Not yet run: the app against a real Supabase project. That needs Jordan's setup steps first (next step 1).
 
+### 2.7 XC Opt 15.4: 6-digit job PINs (13 December 2026, local commit only, not pushed)
+
+Jordan approved 6-digit PINs for every job, the Carnival Organiser included, and 6 dots on the PIN screen (decision 14).
+- PIN screen: 6 dots; the keypad takes 6 digits; Start does nothing until 6 are typed.
+- Setup, Job PINs: "Six digits each"; each box takes 6 digits; a PIN that is not 6 digits is refused ("Each PIN must
+  be 6 digits.").
+- New test PINs (each old digit 6 times): Recorder 111111, Results 222222, Carnival Organiser 999999.
+- `supabase/01-setup.sql` (still safe to run again): new test PINs for a new setup. On a server that still has the old
+  4-digit test PINs, every job moves to its new 6-digit test PIN, even a PIN changed earlier (a 4-digit PIN can no
+  longer be typed). The "changed" marks in the settings are cleared to match. A second run changes nothing.
+- Tests and docs updated: `tests/sql_test.py`, `tests/shots.py`, `tests/supabase_live.py`, `supabase/SETUP.md`,
+  `CLAUDE.md`.
+- Checks: `tests/sql_test.py` 50 of 50 pass; with `XC_WITH_ATHS=1` 56 of 56 (new: the move from the 4-digit test PINs,
+  a PIN changed earlier is reset, a PIN changed since is kept, the "changed" marks are cleared, and a second run
+  changes nothing; the athletics check now reads its organiser PIN from its own table, as athletics is also changing
+  its test PINs). Shots: 296, no errors, no sideways scroll, compared with the same day's shots of 15.3: only the PIN
+  screen (6 dots, before and after a wrong PIN) and the Setup screens with the Job PINs panel ("Six digits each" in
+  place of "Four digits each") changed. Also different, but not from this change: the parents page "Updated" time (real
+  clock) and a slight shading change in one Record search shot (both also differ in a second run of 15.3). Walk-through
+  (test mode, fresh data): 16 of 16 pass, no console errors: each job signs in with its new test PIN; the keypad stops
+  at 6; 4 digits does not start; in Setup a 4-digit PIN is refused and a 6-digit one saves and then works.
+- `baseline/` is not changed yet: as before, it takes the new shots once Jordan approves 15.4 and it goes live.
+
 ## 3. How to run
 
 - Serve: `python3 -m http.server 8160 --bind 127.0.0.1` from this folder, then open
   `http://127.0.0.1:8160/index.html?mode=local`.
 - Shots: `"../SWIM 2027- App/.venv/bin/python" tests/shots.py http://127.0.0.1:8160/index.html shots-after`
   (about 3 minutes). `shots-*` folders are not committed.
+- Test PINs (6 digits since XC Opt 15.4): Recorder 111111, Results 222222, Carnival Organiser 999999.
 
 ## 4. Open questions for Jordan
 
 8. (Answered, decision 9.) Supabase: put cross country in the athletics project (`ccas-athletics-staging`, nothing new to make), or a project
    of its own (needs a second Supabase organisation or a paid plan, as the free plan allows 2 projects)? Recommended:
    the athletics project. Note: the 100 anonymous sign-ins an hour would then be shared by both apps.
-9. GitHub: a new repo `hammerpest/crosscountry` (like `athletics`), so the site shows it at onlinecarnivals.au/crosscountry/.
+9. (Answered, decision 10.) GitHub: a new repo `hammerpest/crosscountry` (like `athletics`), so the site shows it at onlinecarnivals.au/crosscountry/.
    This Mac has no push token, so files go up through github.com in your Chrome, as for athletics. OK to make it?
 10. The swimming and athletics apps may have two of the faults the review found here (a refused delete reported as done;
     "PIN not right" when there were too many tries). Check them in their own projects?
@@ -144,9 +168,46 @@ Checks:
    recorder at once; two recorders saving the same new ticket together: one saved, the other told who has it; Results
    job sees only Results and Houses, live; lock turns recording off; parents page shows first name and surname initial
    only; clean-up (results deleted, student list deleted, unlocked, parents page off). No page errors.
+10. (13 November 2026, answers question 9: "Yes, make it") The public repo https://github.com/hammerpest/crosscountry
+   (like athletics), made through github.com in Jordan's Chrome (this Mac has no push token). main has only the
+   README, so onlinecarnivals.au/crosscountry/ shows "not published here yet". staging has the app (10 upload
+   commits, last 1177ddc): every file matches this folder (checked with checksums; baseline/ is not uploaded). Pages
+   source: GitHub Actions; the github-pages environment allows main and staging. The publish run passed (after
+   staging was allowed). Not checked by eye: the school filter blocks onlinecarnivals.au on this Mac.
+   Local note: this folder's main branch holds the same files as GitHub staging, with different commit hashes.
+11. (14 November 2026) Jordan: "remove the CCAS emblem off this x country", then go live. XC Opt 15.1: no crest in
+   the app or parents page header (the motto line stays). Shots checked: only the header got shorter; no width change.
+   `baseline/` now holds the 15.1 shots (296). `img/crest.png` stays in the repo, unused (the publish workflow copies
+   img/). Uploaded to staging, then pull request 1 (staging to main) merged on github.com: main is 3355a55; the publish
+   run passed. Live: https://onlinecarnivals.au/crosscountry/ and /crosscountry/parents/, the links the landing page
+   buttons already use. Not checked by eye from this Mac (school filter). Test PINs and made-up data only.
+12. (14 November 2026) Jordan: Record opens on All for every sign-in (Girls or Boys a tap away); on an iPhone, Record
+   must fit one screen without the big navy header, with the ticket, age and name first. Jordan also said the live
+   site works on mobile. XC Opt 15.2: Record and its age chips reset to All whenever a job opens. On a phone (520 px and
+   under): the navy header is one slim row (signal and job menu; no title, no job badge), the view tabs are one short
+   row, the Record a finisher title is hidden, the age chips are one row that scrolls sideways inside itself. Ticket,
+   ages, name search, the picked runner and the Record button fit in 844 px. 296 shots, no errors, no sideways scroll;
+   only phone screens changed (plus the job menu shot, which now shows All behind the menu). On staging (fd236cb,
+   publish passed). Jordan said "Yes, make it live": pull request 2 merged on github.com, main publish run 8 passed.
+   15.2 is live at onlinecarnivals.au/crosscountry/. `baseline/` now holds the 15.2 shots.
+13. (14 November 2026) Jordan: the Recorder job has only Record (not Results or Houses); Results stays as it is; the
+   Carnival Organiser keeps every view and opens on Setup. XC Opt 15.3: the Recorder sees Record with no tab row; the
+   organiser opens on Setup. (The server still lets a Recorder read results; only the screens changed.) Shots: 296,
+   no errors; changed only the Recorder record screen, the organiser's opening screen (new shot org-opens-setup) and
+   the job menu shot; recorder-houses is gone. Jordan said "Yes, make it live": pull request 3 merged, main publish
+   run 11 passed. 15.3 is live. `baseline/` now holds the 15.3 shots.
+
+14. (13 December 2026) Jordan approved 6-digit job PINs for all jobs, the Carnival Organiser included; the PIN screen
+   shows 6 dots instead of 4 (approved visual change). Built as XC Opt 15.4 (2.7). New test PINs: Recorder 111111,
+   Results 222222, Carnival Organiser 999999. The SQL resets every PIN still on an old 4-digit test PIN, and any PIN
+   changed earlier, to the new test PINs; Jordan then sets new real 6-digit PINs in Setup.
 
 ## 6. Next steps
 
-1. Question 9 (GitHub repo), then staging.
-2. GitHub repo and Pages, staging first (onlinecarnivals.au/crosscountry/staging/), then main once Jordan agrees. The
-   landing page already links to /crosscountry/ and /crosscountry/parents/.
+1. Jordan checks XC Opt 15.4 (6-digit PINs) and says if it can go live. It is committed here only, not pushed.
+2. To make 15.4 live, all at the same time (after the SQL runs, the live site's 4-digit keypad cannot sign in):
+   a. run the new `supabase/01-setup.sql` in the Supabase project (ccas-athletics-staging, SQL Editor);
+   b. push the page (staging, then main) straight after;
+   c. set new real 6-digit PINs in Setup, Job PINs (the SQL puts every job back on its test PIN).
+3. Real student names wait for the principal and ICT (made-up data until then).
+4. Question 10: check swimming and athletics for the two faults the review found here.
